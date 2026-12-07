@@ -1,0 +1,19 @@
+{
+  "name": "tiny-factory-throwaway",
+  "owner": {
+    "name": "Kazooie64"
+  },
+  "description": "Disposable update test for Tiny Factory. Will be deleted.",
+  "plugins": [
+    {
+      "name": "tft-account",
+      "source": "./plugins/tft-account",
+      "description": "Install this one through claude.ai (Customize > Plugins > Add marketplace)."
+    },
+    {
+      "name": "tft-cli",
+      "source": "./plugins/tft-cli",
+      "description": "Install this one from a Claude Code session (claude plugin marketplace add / install)."
+    }
+  ]
+}
