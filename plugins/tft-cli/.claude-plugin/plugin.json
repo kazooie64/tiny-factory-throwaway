@@ -1,4 +1,5 @@
 {
   "name": "tft-cli",
-  "description": "Disposable update test. Install this one from a Claude Code session (claude plugin marketplace add / install)."
+  "description": "Disposable update test. Install this one from a Claude Code session (claude plugin marketplace add / install).",
+  "version": "5.0.0"
 }

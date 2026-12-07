@@ -1,4 +1,5 @@
 {
   "name": "tft-account",
-  "description": "Disposable update test. Install this one through claude.ai (Customize > Plugins > Add marketplace)."
+  "description": "Disposable update test. Install this one through claude.ai (Customize > Plugins > Add marketplace).",
+  "version": "5.0.0"
 }
