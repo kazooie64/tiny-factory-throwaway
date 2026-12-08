@@ -1,6 +1,6 @@
 # Factory probe instructions
 
-Probe instructions marker: P3
+Probe instructions marker: P4
 
 This is a disposable probe, not a real work order. Do exactly this and nothing else:
 1. Report the instructions marker line above.
