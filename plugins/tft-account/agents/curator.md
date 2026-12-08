@@ -1,3 +1,3 @@
 # Probe curator brief
 
-Probe brief marker: P1
+Probe brief marker: P2
