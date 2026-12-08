@@ -28,8 +28,13 @@ SUPPORT = (
 )
 
 
+def file_stamp(path):
+    stat = path.stat()
+    return stat.st_ino, stat.st_size, stat.st_mtime_ns
+
+
 def read_bundle(package, runtime):
-    """A native Codex refresh replaces the package directory as a unit."""
+    """Retry if the client replaces or rewrites the package during a read."""
     skill = SKILLS[runtime]
     required = [Path(name) for name in SUPPORT]
     required.append(skill / "instructions.md")
@@ -43,14 +48,15 @@ def read_bundle(package, runtime):
     for _ in range(6):
         try:
             before = package.stat()
-            files = {path: (package / path).read_bytes() for path in required}
+            paths = list(required)
             if runtime == "codex":
                 fixture = package / "tests/fixtures/native-forecast"
-                for path in sorted(fixture.rglob("*")):
-                    if path.is_file():
-                        files[path.relative_to(package)] = path.read_bytes()
-            after = package.stat()
-            if os.path.samestat(before, after):
+                paths.extend(path.relative_to(package) for path in sorted(fixture.rglob("*")) if path.is_file())
+            stamps = {path: file_stamp(package / path) for path in paths}
+            files = {path: (package / path).read_bytes() for path in paths}
+            if os.path.samestat(before, package.stat()) and all(
+                stamp == file_stamp(package / path) for path, stamp in stamps.items()
+            ):
                 return files
         except (FileNotFoundError, PermissionError):
             pass
