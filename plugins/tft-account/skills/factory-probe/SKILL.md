@@ -9,7 +9,7 @@ argument-hint: "[work order]"
 Before acting on a Tiny Factory work order, resolve the instructions again on every factory turn, including follow-ups after a resume. Keep the user's work order, approvals, and accepted work from the conversation.
 
 - For the checkout command `/tiny-factory` or a standalone copy, read [instructions.md](instructions.md) beside this file. Resolve references relative to that file or its checkout.
-- For the installed command `/tft-account:factory-probe`, run `claude plugin list --json` from the work-order project and pass its output on stdin to the Python 3 selector below (use the code as the argument to `python -c`). The selector is part of this entry point so it still works if Claude Desktop removed the previous install. If it reports multiple active installs, ask the user which to use. Run `python "<installPath>/scripts/load_skill_bundle.py" --runtime claude --package "<installPath>"` using the absolute path returned by the selector. Read the returned `instructions` file and use that bundle for instructions, helper paths, and role briefs for the remainder of this turn.
+- For the installed skill, run `claude plugin list --json` from the work-order project and pass its output on stdin to the Python 3 selector below (use the code as the argument to `python -c`). Pass Claude's own **Base directory for this skill**, when supplied, as the first argument after the code. Use only the base provided with the loaded skill. If the CLI is unavailable and Claude supplied that base, pass `[]` on stdin. If the selector reports multiple active installs, ask the user which to use. Run `python "<package>/scripts/load_skill_bundle.py" --runtime claude --package "<package>"` using the absolute package path returned by the selector. Read the returned `instructions` file and use that bundle for instructions, helper paths, and role briefs for the remainder of this turn.
 
 ```python
 import json
@@ -18,14 +18,13 @@ import sys
 
 records = json.load(sys.stdin.buffer)
 sys.stdout.reconfigure(encoding="utf-8")
-for plugin_id, scopes, requires_project in (
-    ("tft-account@tiny-factory-throwaway", ("project", "local"), True),
-    ("tft-account@tiny-factory-throwaway", ("user",), False),
-    ("tft-account@synced", ("synced",), False),
+for scopes, requires_project in (
+    (("project", "local"), True),
+    (("user",), False),
 ):
     matches = [
         record.get("installPath") for record in records
-        if record.get("id") == plugin_id
+        if record.get("id") == "tft-account@tiny-factory-throwaway"
         and record.get("scope") in scopes
         and record.get("enabled") is True
         and (not requires_project or record.get("projectEnabled") is True)
@@ -40,7 +39,19 @@ for plugin_id, scopes, requires_project in (
     print(path)
     break
 else:
-    sys.exit("No enabled Tiny Factory install for this project.")
+    if len(sys.argv) > 1:
+        base = Path(sys.argv[1])
+        if base.is_absolute() and (base / "SKILL.md").is_file():
+            for package in base.parents[:3]:
+                manifest = package / ".claude-plugin" / "plugin.json"
+                if manifest.is_file():
+                    if json.loads(manifest.read_bytes()).get("name") != "tft-account":
+                        sys.exit("The loaded skill belongs to a different plugin.")
+                    if not (package / "scripts/load_skill_bundle.py").is_file():
+                        sys.exit("The loaded Tiny Factory plugin has no bundle loader. Retry after the update.")
+                    print(package)
+                    sys.exit(0)
+    sys.exit("No enabled Tiny Factory marketplace install or usable loaded skill base.")
 ```
 
 Do the installed lookup again each factory turn. The skill directory in an older conversation can point to a previously installed copy. Use the bundle for factory resources. Keep project reads, writes, and approved output destinations in the work-order project. If the current install or bundle cannot be read, report the failure and wait for it to become available before starting or dispatching factory work. Use the last approved scope when continuing. Leave current work in progress.
