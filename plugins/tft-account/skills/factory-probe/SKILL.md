@@ -14,7 +14,34 @@ Before acting on a Tiny Factory work order, resolve the instructions again on ev
 ```python
 import json
 from pathlib import Path
+import re
 import sys
+
+
+def current_synced_base(base):
+    # The CLI's synced copies alternate between name and name~gN folders.
+    # The bucket manifest names the current generation.
+    for package in base.parents[:3]:
+        bucket = package.parent
+        manifest = bucket / "manifest.json"
+        if bucket.parent.name.lower() != "synced" or not manifest.is_file():
+            continue
+        name = re.sub(r"~g\d+$", "", package.name)
+        try:
+            plugins = json.loads(manifest.read_bytes()).get("plugins", [])
+        except (OSError, ValueError, AttributeError):
+            return base
+        for plugin in plugins:
+            if isinstance(plugin, dict) and plugin.get("name") == name:
+                generation = plugin.get("generation") or 1
+                if not isinstance(generation, int):
+                    return base
+                folder = name if generation <= 1 else f"{name}~g{generation}"
+                current = bucket / folder / base.relative_to(package)
+                return current if (current / "SKILL.md").is_file() else base
+        return base
+    return base
+
 
 records = json.load(sys.stdin.buffer)
 sys.stdout.reconfigure(encoding="utf-8")
@@ -41,6 +68,8 @@ for scopes, requires_project in (
 else:
     if len(sys.argv) > 1:
         base = Path(sys.argv[1])
+        if base.is_absolute():
+            base = current_synced_base(base)
         if base.is_absolute() and (base / "SKILL.md").is_file():
             for package in base.parents[:3]:
                 manifest = package / ".claude-plugin" / "plugin.json"
@@ -54,7 +83,7 @@ else:
     sys.exit("No enabled Tiny Factory marketplace install or usable loaded skill base.")
 ```
 
-Do the installed lookup again each factory turn. The skill directory in an older conversation can point to a previously installed copy. Use the bundle for factory resources. Keep project reads, writes, and approved output destinations in the work-order project. If the current install or bundle cannot be read, report the failure and wait for it to become available before starting or dispatching factory work. Use the last approved scope when continuing. Leave current work in progress.
+Do the installed lookup again each factory turn. The skill directory in an older conversation can point to a previously installed copy. For a copy the CLI synced from claude.ai, the selector follows the sync manifest to the current copy. Use the bundle for factory resources. Keep project reads, writes, and approved output destinations in the work-order project. If the current install or bundle cannot be read, report the failure and wait for it to become available before starting or dispatching factory work. Use the last approved scope when continuing. Leave current work in progress.
 
 Work order, if supplied:
 
