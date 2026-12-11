@@ -1,3 +1,3 @@
 # Probe member brief
 
-Probe brief marker: P6
+Probe brief marker: P7

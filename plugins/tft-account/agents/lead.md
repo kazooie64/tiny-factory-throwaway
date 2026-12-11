@@ -1,3 +1,3 @@
 # Probe lead brief
 
-Probe brief marker: P6
+Probe brief marker: P7
